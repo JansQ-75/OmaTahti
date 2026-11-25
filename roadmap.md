@@ -23,6 +23,7 @@
   - [x] Replace the small central camera guide with a transparent, glowing outline around only the camera area between the header and footer, in both workouts and baseline; browser geometry and appearance checked.
 - [x] Phase 9 – Rule-based summaries: factual physio situation overview without treatment suggestions, and a client weekly review retaining the original streak, pain-face and mobility-trend cards with encouragement below; pure rules tested.
 - [x] Workout camera cues match the baseline (HYVÄ ASENTO → prepare → start word → timer only); rest screen uses theme green
+- [x] Physio priority home (3 columns), A–Ö client list with priority filters, tabbed client page with attention handling and notes
 - [ ] Phase 10 – End-to-end polish
 
 ## Janinan kommentit (toteutettu)

@@ -13,8 +13,7 @@ export interface NavItem {
     | "/asiakas/edistyminen"
     | "/asiakas/viestit"
     | "/fysioterapeutti"
-    | "/fysioterapeutti/asiakkaat"
-    | "/fysioterapeutti/viestit";
+    | "/fysioterapeutti/asiakkaat";
   label: string;
   icon: LucideIcon;
   exact?: boolean;

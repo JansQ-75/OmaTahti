@@ -26,6 +26,8 @@ export function sendMessage(clientId: string, from: Role, text: string): boolean
             ...c,
             messages: [...c.messages, { id: `msg-${Date.now()}`, date: now, from, text: t }],
             messagesReadAt: { ...c.messagesReadAt, [from]: now },
+            // A physio reply means the client's observations have been handled.
+            ...(from === "physio" ? { attentionHandledAt: now } : {}),
           }
         : c,
     ),

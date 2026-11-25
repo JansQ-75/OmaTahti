@@ -2,8 +2,17 @@ import { swellingLabel } from "@/features/swelling/swellingLogic";
 import { Link } from "@tanstack/react-router";
 import { BaselineSummary } from "@/features/baseline/BaselineSummary";
 import { intakeComplete } from "@/features/baseline/baselineLogic";
-import { ArrowLeft, ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { MessageThread } from "@/features/messages/MessageThread";
+import { unreadCount } from "@/features/messages/messageLogic";
+import { markMessagesRead } from "@/services/messages";
+import { markAttentionHandled, savePhysioNotes } from "@/services/physio";
+import { PRIORITY_LABEL, clientPriority, type Priority } from "@/features/physio/priorityLogic";
+export type ClientTab = "tilanne" | "harjoitteet" | "viestit" | "alkukartoitus";
 import { SoftCard } from "@/components/common/Section";
 import { bodyAreaLabel } from "@/data/bodyAreas";
 import { getExercise } from "@/data/exercises";
@@ -17,11 +26,16 @@ import { useAppData } from "@/hooks/useAppData";
 import type { Client } from "@/types";
 import { PhysioSituationSummaryCard } from "@/features/summary/SummaryCards";
 
-/** Everything about one client for the physio: contacts, program, progress and intake. */
-export function PhysioClientPage({ clientId }: { clientId: string }) {
+/** Everything about one client for the physio, in four tabs; "Tilanne & Toimenpiteet" opens first. */
+export function PhysioClientPage({ clientId, initialTab = "tilanne" }: { clientId: string; initialTab?: ClientTab }) {
   const data = useAppData();
+  const [tab, setTab] = useState<ClientTab>(initialTab);
+  const client = data?.clients.find((c) => c.id === clientId);
+  const count = client?.messages.length;
+  useEffect(() => {
+    if (tab === "viestit" && client) markMessagesRead("physio", client.id);
+  }, [tab, client?.id, count]);
   if (!data) return null;
-  const client = data.clients.find((c) => c.id === clientId);
 
   if (!client) {
     return (
@@ -31,46 +45,71 @@ export function PhysioClientPage({ clientId }: { clientId: string }) {
       </div>
     );
   }
+  const pr = clientPriority(client);
+  const unread = unreadCount(client, "physio");
 
-    return (
-    <div className="space-y-5">
+  return (
+    <div className="space-y-4">
       <BackLink />
-      <div>
+      <div className="sticky top-0 z-10 -mx-1 rounded-3xl border border-border bg-card p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-bold md:text-3xl">{client.name}</h1>
+          <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${PRIORITY_TONE[pr.priority]}`}>
+            <span className={`h-2.5 w-2.5 rounded-full ${PRIORITY_DOT[pr.priority]}`} aria-hidden />
+            {PRIORITY_LABEL[pr.priority]}
+          </span>
         </div>
-        <p className="mt-1 text-muted-foreground">
+        <p className="mt-1 text-sm text-muted-foreground">
           {client.intake
             ? `${bodyAreaLabel(client.intake.bodyArea)} (${client.intake.side}) · ${client.intake.injuryType} · vammasta ${timeSince(client.intake.injuryDate)}`
             : client.intakeDraft
               ? "Alkukartoitus kesken"
               : "Alkukartoitus tekemättä"}
         </p>
+        <p className="mt-1 text-sm font-medium">{pr.reasons[0]}</p>
       </div>
 
-      {/* Responsiivinen 2-sarakkeinen grid: 1 sarake mobiilissa/tabletissa, 2 saraketta xl-koossa (≥1280px) */}
-      <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
-        {/* VASEN SARAKE */}
-        <div className="space-y-5">
+      <Tabs value={tab} onValueChange={(v) => setTab(v as ClientTab)}>
+        <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
+          <TabsTrigger value="tilanne">Tilanne & Toimenpiteet</TabsTrigger>
+          <TabsTrigger value="harjoitteet">Harjoitteet & Edistyminen</TabsTrigger>
+          <TabsTrigger value="viestit">
+            Viestit
+            {unread > 0 && tab !== "viestit" && (
+              <span className="ml-1.5 rounded-full bg-destructive px-1.5 text-xs font-semibold text-destructive-foreground">{unread}</span>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="alkukartoitus">Alkukartoitus</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="tilanne" className="mt-4 space-y-5">
+          <AttentionCard client={client} reasons={pr.priority === "low" ? [] : pr.reasons} onOpenMessages={() => setTab("viestit")} />
           <PhysioSituationSummaryCard client={client} />
+          <NotesCard client={client} />
+        </TabsContent>
 
-          <Fold title="Harjoitusohjelma">
-            <PhysioProgramEditor client={client} bare />
-          </Fold>
+        <TabsContent value="harjoitteet" className="mt-4">
+          <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
+            <SoftCard>
+              <h2 className="mb-3 text-xl font-bold tracking-tight sm:text-2xl">Harjoitusohjelma</h2>
+              <PhysioProgramEditor client={client} bare />
+            </SoftCard>
+            <ProgressCard client={client} />
+          </div>
+        </TabsContent>
 
-          <Fold title="Alkukartoitus">
+        <TabsContent value="viestit" className="mt-4">
+          <MessageThread client={client} role="physio" emptyText="Ei viestejä vielä. Voit aloittaa keskustelun." />
+        </TabsContent>
+
+        <TabsContent value="alkukartoitus" className="mt-4">
+          <SoftCard>
             {client.intake && !intakeComplete(client) && (
-              <p className="mb-4 font-semibold text-primary">
-                Alkukartoitus on kesken · kameratestit puuttuvat
-              </p>
+              <p className="mb-4 font-semibold text-primary">Alkukartoitus on kesken · kameratestit puuttuvat</p>
             )}
             <BaselineSummary client={client} />
             {client.intake ? (
-              <IntakeSummary
-                audience="physio"
-                answers={answersFromIntake(client.intake)}
-                completedAt={client.intake.completedAt}
-              />
+              <IntakeSummary audience="physio" answers={answersFromIntake(client.intake)} completedAt={client.intake.completedAt} />
             ) : (
               <p className="text-muted-foreground">
                 {client.intakeDraft
@@ -78,28 +117,51 @@ export function PhysioClientPage({ clientId }: { clientId: string }) {
                   : "Asiakas ei ole vielä tehnyt alkukartoitusta."}
               </p>
             )}
-          </Fold>
-        </div>
-
-        {/* OIKEA SARAKE */}
-        <div className="space-y-5">
-          <ProgressCard client={client} />
-        </div>
-      </div>
+          </SoftCard>
+        </TabsContent>
+      </Tabs>
     </div>
   );
-
 }
 
-function Fold({ title, children }: { title: string; children: React.ReactNode }) {
+const PRIORITY_TONE: Record<Priority, string> = { high: "bg-destructive-soft", medium: "bg-warning-soft", low: "bg-success-soft" };
+const PRIORITY_DOT: Record<Priority, string> = { high: "bg-destructive", medium: "bg-warning", low: "bg-success" };
+
+function AttentionCard({ client, reasons, onOpenMessages }: { client: Client; reasons: string[]; onOpenMessages: () => void }) {
   return (
-    <details className="group rounded-3xl border border-border bg-card shadow-sm">
-      <summary className="flex cursor-pointer list-none items-center justify-between p-5 text-xl font-bold tracking-tight sm:text-2xl">
-        {title}
-        <ChevronDown className="h-5 w-5 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="px-5 pb-5">{children}</div>
-    </details>
+    <SoftCard>
+      <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Aktiiviset huomiot</h2>
+      {reasons.length === 0 ? (
+        <p className="mt-2 text-muted-foreground">Ei avoimia huomioita.</p>
+      ) : (
+        <>
+          <ul className="mt-3 space-y-2">
+            {reasons.map((r) => (
+              <li key={r} className="rounded-xl bg-warning-soft p-3 text-sm font-medium">{r}</li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={() => markAttentionHandled(client.id)}>Merkitse käsitellyksi</Button>
+            <Button variant="outline" onClick={onOpenMessages}>Avaa viestit</Button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">Viestiin vastaaminen tai ohjelman muokkaus merkitsee huomiot käsitellyiksi automaattisesti.</p>
+        </>
+      )}
+    </SoftCard>
+  );
+}
+
+function NotesCard({ client }: { client: Client }) {
+  const [text, setText] = useState(client.physioNotes ?? "");
+  const saved = text === (client.physioNotes ?? "");
+  return (
+    <SoftCard>
+      <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Muistiinpanot</h2>
+      <Textarea className="mt-3 min-h-28" value={text} onChange={(e) => setText(e.target.value)} placeholder="Omat muistiinpanot asiakkaasta (näkyvät vain sinulle)" aria-label="Muistiinpanot" />
+      <Button className="mt-2" variant="outline" disabled={saved} onClick={() => savePhysioNotes(client.id, text)}>
+        {saved ? "Tallennettu" : "Tallenna muistiinpanot"}
+      </Button>
+    </SoftCard>
   );
 }
 

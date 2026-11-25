@@ -24,10 +24,11 @@ describe("physio client list", () => {
 describe("physio client list filters", () => {
   const noFilter: ClientFilter = { query: "", areas: [], onlyWithoutIntake: false };
 
-  it("without filters every client shows, in contact order", () => {
+  it("without filters every client shows, alphabetically A–Ö", () => {
     const r = filterForPhysio(clients(), noFilter);
     expect(r.length).toBe(clients().length);
-    expect(r[0]!.id).toBe("client-aino");
+    const names = r.map((c) => c.name);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, "fi")));
   });
 
   it("the intake option shows only clients with no completed intake", () => {

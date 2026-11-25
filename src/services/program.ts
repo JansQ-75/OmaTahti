@@ -11,7 +11,7 @@ function updateProgram(clientId: string, fn: (p: AssignedProgram | undefined) =>
     clients: d.clients.map((c) => {
       if (c.id !== clientId) return c;
       const next = fn(c.program);
-      return next ? { ...c, program: next } : c;
+      return next ? { ...c, program: next, attentionHandledAt: new Date().toISOString() } : c;
     }),
   }));
 }

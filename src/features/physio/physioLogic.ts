@@ -1,6 +1,7 @@
 // Pure rules for the physio's client views: who has contacted and a short progress summary.
 import type { BodyArea, Client, Message, PainEntry } from "@/types";
 import { completedSessions, currentStreak } from "@/utils/progress";
+import { clientPriority, type Priority } from "./priorityLogic";
 
 export function lastClientMessage(c: Client): Message | undefined {
   return [...c.messages].reverse().find((m) => m.from === "client");
@@ -27,6 +28,8 @@ export interface ClientFilter {
   areas: BodyArea[];
   /** Show clients whose intake is not done yet. */
   onlyWithoutIntake: boolean;
+  /** Priority / unread-message quick filter; omitted means "Kaikki". */
+  view?: "all" | Priority | "unread";
 }
 
 /**
@@ -38,8 +41,13 @@ export interface ClientFilter {
 export function filterForPhysio(clients: Client[], f: ClientFilter): Client[] {
   const q = f.query.trim().toLowerCase();
   const anyGroup = f.areas.length > 0 || f.onlyWithoutIntake;
-  return sortForPhysio(clients).filter((c) => {
+  const view = f.view ?? "all";
+  return [...clients].sort((a, b) => a.name.localeCompare(b.name, "fi")).filter((c) => {
     if (q && !c.name.toLowerCase().includes(q)) return false;
+    if (view !== "all") {
+      const p = clientPriority(c);
+      if (view === "unread" ? !p.hasUnread : p.priority !== view) return false;
+    }
     if (!anyGroup) return true;
     if (f.onlyWithoutIntake && !c.intake) return true;
     return f.areas.includes(c.intake?.bodyArea as BodyArea);

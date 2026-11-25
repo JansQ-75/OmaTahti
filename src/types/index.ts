@@ -203,6 +203,10 @@ export interface Client {
   notifications: AppNotification[];
   /** When each role last opened this client's messages; newer messages from the other role are unread. */
   messagesReadAt?: Partial<Record<Role, string>>;
+  /** When the physio last handled this client's observations (reply, program edit or "Merkitse käsitellyksi"). */
+  attentionHandledAt?: string;
+  /** The physio's own free-text notes about the client. */
+  physioNotes?: string;
 }
 
 export interface BaselineResult {

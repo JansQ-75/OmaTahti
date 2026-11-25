@@ -10,21 +10,32 @@ import { PageHeader, SoftCard } from "@/components/common/Section";
 import { useAppData } from "@/hooks/useAppData";
 import { BODY_AREAS, bodyAreaLabel } from "@/data/bodyAreas";
 import { getProgram } from "@/data/programs";
-import { countWithoutIntake, filterForPhysio } from "@/features/physio/physioLogic";
+import { countWithoutIntake, filterForPhysio, type ClientFilter } from "@/features/physio/physioLogic";
+import { PRIORITY_LABEL, clientPriority } from "@/features/physio/priorityLogic";
+
+const VIEWS: { id: NonNullable<ClientFilter["view"]>; label: string }[] = [
+  { id: "all", label: "Kaikki" },
+  { id: "high", label: "Korkea prioriteetti" },
+  { id: "medium", label: "Keskitaso" },
+  { id: "low", label: "Matala prioriteetti" },
+  { id: "unread", label: "Lukemattomat viestit" },
+];
+const DOT = { high: "bg-destructive", medium: "bg-warning", low: "bg-success" } as const;
 
 export function PhysioClientsPage() {
   const data = useAppData();
   const [query, setQuery] = useState("");
   const [areas, setAreas] = useState<BodyArea[]>([]);
   const [withoutIntake, setWithoutIntake] = useState(false);
+  const [view, setView] = useState<NonNullable<ClientFilter["view"]>>("all");
   if (!data) return null;
-  const visible = filterForPhysio(data.clients, { query, areas, onlyWithoutIntake: withoutIntake });
+  const visible = filterForPhysio(data.clients, { query, areas, onlyWithoutIntake: withoutIntake, view });
   const count = (a: BodyArea) => data.clients.filter((c) => c.intake?.bodyArea === a).length;
   const noIntake = countWithoutIntake(data.clients);
   const toggle = (a: BodyArea) => setAreas((p) => (p.includes(a) ? p.filter((x) => x !== a) : [...p, a]));
   const chosen = [...areas.map(bodyAreaLabel), ...(withoutIntake ? ["Alkukartoitus tekemättä"] : [])];
   const areaText = chosen.length === 0 ? "Kaikki" : chosen.length === 1 ? chosen[0]! : `${chosen.length} valittu`;
-  const clearAll = () => { setQuery(""); setAreas([]); setWithoutIntake(false); };
+  const clearAll = () => { setQuery(""); setAreas([]); setWithoutIntake(false); setView("all"); };
 
   return (
     <div>
@@ -64,6 +75,13 @@ export function PhysioClientsPage() {
           </PopoverContent>
         </Popover>
       </div>
+      <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Pikasuodattimet">
+        {VIEWS.map((v) => (
+          <Button key={v.id} size="sm" variant={view === v.id ? "default" : "outline"} aria-pressed={view === v.id} onClick={() => setView(v.id)}>
+            {v.label}
+          </Button>
+        ))}
+      </div>
       <p className="mb-3 text-sm text-muted-foreground">Näytetään {visible.length} asiakasta</p>
       {visible.length === 0 && (
         <SoftCard className="text-center">
@@ -93,7 +111,10 @@ export function PhysioClientsPage() {
               <SoftCard className="h-full">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-lg font-semibold">{c.name}</h2>
+                    <h2 className="flex items-center gap-2 text-lg font-semibold">
+                      <span className={`h-3 w-3 shrink-0 rounded-full ${DOT[clientPriority(c).priority]}`} title={PRIORITY_LABEL[clientPriority(c).priority]} aria-label={PRIORITY_LABEL[clientPriority(c).priority]} />
+                      {c.name}
+                    </h2>
                     <p className="text-sm text-muted-foreground">
                       {c.intake ? `${bodyAreaLabel(c.intake.bodyArea)} (${c.intake.side})` : c.intakeDraft ? "Alkukartoitus kesken" : "Alkukartoitus tekemättä"}
                     </p>
