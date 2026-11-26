@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PhysioClientPage, type ClientTab } from "@/pages/physio/PhysioClientPage";
 
-const TABS: ClientTab[] = ["tilanne", "harjoitteet", "viestit", "alkukartoitus"];
+const TABS: ClientTab[] = ["harjoitteet", "viestit", "alkukartoitus"];
 
 export const Route = createFileRoute("/fysioterapeutti/asiakkaat/$clientId")({
   validateSearch: (s: Record<string, unknown>): { valilehti?: ClientTab } =>
@@ -22,5 +22,5 @@ export const Route = createFileRoute("/fysioterapeutti/asiakkaat/$clientId")({
 function PhysioClientRoute() {
   const { clientId } = Route.useParams();
   const { valilehti } = Route.useSearch();
-  return <PhysioClientPage key={`${clientId}-${valilehti ?? ""}`} clientId={clientId} initialTab={valilehti ?? "tilanne"} />;
+  return <PhysioClientPage key={`${clientId}-${valilehti ?? ""}`} clientId={clientId} initialTab={valilehti ?? "harjoitteet"} />;
 }

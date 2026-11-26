@@ -42,7 +42,11 @@ export function PhysioHomePage() {
                       <p className="text-xs text-muted-foreground">
                         {c.intake ? `${bodyAreaLabel(c.intake.bodyArea)} (${c.intake.side})` : "Vamma-alue ei tiedossa"}
                       </p>
-                      <p className="mt-1">{r.reasons[0]}</p>
+                      <ul className="mt-1 space-y-0.5">
+                        {r.reasons.map((reason) => (
+                          <li key={reason}>{reason}</li>
+                        ))}
+                      </ul>
                     </Link>
                     {r.hasUnread && (
                       <Link

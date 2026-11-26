@@ -41,6 +41,17 @@ export function isSymptomMessage(text: string): boolean {
 
 const DAY = 86_400_000;
 
+/** Short Finnish time stamp: "tänään klo 14:15", "eilen klo 9:05" or "12.3.". */
+export function whenLabel(iso: string, now: Date = new Date()): string {
+  const d = new Date(iso);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(now) - day(d)) / DAY);
+  const clock = `klo ${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`;
+  if (diff === 0) return `tänään ${clock}`;
+  if (diff === 1) return `eilen ${clock}`;
+  return `${d.getDate()}.${d.getMonth() + 1}.`;
+}
+
 function painRose(s: ExerciseSession) {
   return s.painAfter !== undefined && (s.painAfter >= 6 || (s.painBefore !== undefined && s.painAfter - s.painBefore >= 2));
 }
@@ -74,8 +85,14 @@ export function clientPriority(c: Client, now: Date = new Date()): PriorityResul
   const medium: string[] = [];
 
   const worse = recent.filter(worsened);
-  if (worse.some((s) => s.swellingAfter === "lisaantyi")) high.push("Turvotus lisääntynyt harjoituksen jälkeen");
-  if (worse.some(painRose)) high.push("Kipu noussut harjoituksen jälkeen");
+  const latest = (list: ExerciseSession[]) => list.reduce<ExerciseSession | undefined>((a, b) => (!a || b.date > a.date ? b : a), undefined);
+  const sw = latest(worse.filter((s) => s.swellingAfter === "lisaantyi"));
+  if (sw) high.push(`Turvotus lisääntynyt harjoituksen jälkeen · ${whenLabel(sw.date, now)}`);
+  const pain = latest(worse.filter(painRose));
+  if (pain && pain.painAfter !== undefined) {
+    const rise = pain.painBefore !== undefined && pain.painAfter > pain.painBefore ? ` (+${pain.painAfter - pain.painBefore})` : "";
+    high.push(`Kipu noussut: ${pain.painAfter}/10${rise} · ${whenLabel(pain.date, now)}`);
+  }
   const interrupted = recent.filter((s) => s.status === "interrupted" && t - new Date(s.date).getTime() <= 7 * DAY);
   if (interrupted.length >= 2) high.push(`Toistuvia keskeytyksiä (${interrupted.length} viikon aikana)`);
 
@@ -83,8 +100,10 @@ export function clientPriority(c: Client, now: Date = new Date()): PriorityResul
   if (hasUnread) {
     const readAt = c.messagesReadAt?.physio ? new Date(c.messagesReadAt.physio).getTime() : 0;
     const unread = c.messages.filter((m) => m.from === "client" && new Date(m.date).getTime() > readAt);
-    if (unread.some((m) => isSymptomMessage(m.text))) high.unshift("Uusi viesti oireista");
-    else medium.push("Uusi viesti");
+    const last = unread[unread.length - 1];
+    const at = last ? ` · ${whenLabel(last.date, now)}` : "";
+    if (unread.some((m) => isSymptomMessage(m.text))) high.unshift(`Uusi viesti oireista${at}`);
+    else medium.push(`Uusi viesti${at}`);
   }
 
   const tpw = c.program?.timesPerWeek ?? 0;

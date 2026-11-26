@@ -6,13 +6,12 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { MessageThread } from "@/features/messages/MessageThread";
 import { unreadCount } from "@/features/messages/messageLogic";
 import { markMessagesRead } from "@/services/messages";
-import { markAttentionHandled, savePhysioNotes } from "@/services/physio";
+import { markAttentionHandled } from "@/services/physio";
 import { PRIORITY_LABEL, clientPriority, type Priority } from "@/features/physio/priorityLogic";
-export type ClientTab = "tilanne" | "harjoitteet" | "viestit" | "alkukartoitus";
+export type ClientTab = "harjoitteet" | "viestit" | "alkukartoitus";
 import { SoftCard } from "@/components/common/Section";
 import { bodyAreaLabel } from "@/data/bodyAreas";
 import { getExercise } from "@/data/exercises";
@@ -26,8 +25,8 @@ import { useAppData } from "@/hooks/useAppData";
 import type { Client } from "@/types";
 import { PhysioSituationSummaryCard } from "@/features/summary/SummaryCards";
 
-/** Everything about one client for the physio, in four tabs; "Tilanne & Toimenpiteet" opens first. */
-export function PhysioClientPage({ clientId, initialTab = "tilanne" }: { clientId: string; initialTab?: ClientTab }) {
+/** Everything about one client for the physio, with a fixed Pikakatsaus under the header and three tabs. */
+export function PhysioClientPage({ clientId, initialTab = "harjoitteet" }: { clientId: string; initialTab?: ClientTab }) {
   const data = useAppData();
   const [tab, setTab] = useState<ClientTab>(initialTab);
   const client = data?.clients.find((c) => c.id === clientId);
@@ -66,12 +65,18 @@ export function PhysioClientPage({ clientId, initialTab = "tilanne" }: { clientI
               ? "Alkukartoitus kesken"
               : "Alkukartoitus tekemättä"}
         </p>
-        <p className="mt-1 text-sm font-medium">{pr.reasons[0]}</p>
       </div>
+
+      <PhysioSituationSummaryCard client={client} />
+      {pr.priority !== "low" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={() => markAttentionHandled(client.id)}>Merkitse käsitellyksi</Button>
+          <p className="text-xs text-muted-foreground">Viestiin vastaaminen tai ohjelman muokkaus merkitsee huomiot käsitellyiksi automaattisesti.</p>
+        </div>
+      )}
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as ClientTab)}>
         <TabsList className="h-auto w-full flex-wrap justify-start gap-1">
-          <TabsTrigger value="tilanne">Tilanne & Toimenpiteet</TabsTrigger>
           <TabsTrigger value="harjoitteet">Harjoitteet & Edistyminen</TabsTrigger>
           <TabsTrigger value="viestit">
             Viestit
@@ -81,12 +86,6 @@ export function PhysioClientPage({ clientId, initialTab = "tilanne" }: { clientI
           </TabsTrigger>
           <TabsTrigger value="alkukartoitus">Alkukartoitus</TabsTrigger>
         </TabsList>
-
-        <TabsContent value="tilanne" className="mt-4 space-y-5">
-          <AttentionCard client={client} reasons={pr.priority === "low" ? [] : pr.reasons} onOpenMessages={() => setTab("viestit")} />
-          <PhysioSituationSummaryCard client={client} />
-          <NotesCard client={client} />
-        </TabsContent>
 
         <TabsContent value="harjoitteet" className="mt-4">
           <div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">
@@ -126,44 +125,6 @@ export function PhysioClientPage({ clientId, initialTab = "tilanne" }: { clientI
 
 const PRIORITY_TONE: Record<Priority, string> = { high: "bg-destructive-soft", medium: "bg-warning-soft", low: "bg-success-soft" };
 const PRIORITY_DOT: Record<Priority, string> = { high: "bg-destructive", medium: "bg-warning", low: "bg-success" };
-
-function AttentionCard({ client, reasons, onOpenMessages }: { client: Client; reasons: string[]; onOpenMessages: () => void }) {
-  return (
-    <SoftCard>
-      <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Aktiiviset huomiot</h2>
-      {reasons.length === 0 ? (
-        <p className="mt-2 text-muted-foreground">Ei avoimia huomioita.</p>
-      ) : (
-        <>
-          <ul className="mt-3 space-y-2">
-            {reasons.map((r) => (
-              <li key={r} className="rounded-xl bg-warning-soft p-3 text-sm font-medium">{r}</li>
-            ))}
-          </ul>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button onClick={() => markAttentionHandled(client.id)}>Merkitse käsitellyksi</Button>
-            <Button variant="outline" onClick={onOpenMessages}>Avaa viestit</Button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Viestiin vastaaminen tai ohjelman muokkaus merkitsee huomiot käsitellyiksi automaattisesti.</p>
-        </>
-      )}
-    </SoftCard>
-  );
-}
-
-function NotesCard({ client }: { client: Client }) {
-  const [text, setText] = useState(client.physioNotes ?? "");
-  const saved = text === (client.physioNotes ?? "");
-  return (
-    <SoftCard>
-      <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Muistiinpanot</h2>
-      <Textarea className="mt-3 min-h-28" value={text} onChange={(e) => setText(e.target.value)} placeholder="Omat muistiinpanot asiakkaasta (näkyvät vain sinulle)" aria-label="Muistiinpanot" />
-      <Button className="mt-2" variant="outline" disabled={saved} onClick={() => savePhysioNotes(client.id, text)}>
-        {saved ? "Tallennettu" : "Tallenna muistiinpanot"}
-      </Button>
-    </SoftCard>
-  );
-}
 
 function BackLink() {
   return (
