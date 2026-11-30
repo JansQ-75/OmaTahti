@@ -16,10 +16,11 @@ Projektin ensimmäinen demoversio on toteutettu [Lovable](https://lovable.dev/)-
 OmaTahdin tavoitteena on:
 
 - Mahdollistaa kuntoutuminen ajasta ja paikasta riippumatta.
+- Tarjota yksilöllisiä harjoitusohjelmia kuntoutujan lähtötilanteen perusteella.
+- Tukea kuntoutujan motivaatiota ja sitoutumista harjoitteluun.
+- Mahdollistaa kuntoutumisen etenemisen seuranta.
+- Hyödyntää tekoälyä kuntoutujan lähtötilanteen arvioinnissa, harjoittelun ohjauksessa ja oireiden seurannassa.
 - Helpottaa kuntoutujan ja fysioterapeutin välistä yhteydenpitoa.
-- Tukea kuntoutumisen etenemisen seurantaa.
-- Hyödyntää tekoälyä kuntoutujan lähtötilanteen arvioinnissa ja kuntoutumisen seurannassa.
-- Tukea kuntoutujan motivaatiota pelillistämisen avulla.
 - Tehostaa fysioterapeuttien ajankäyttöä ja parantaa kuntoutuspalveluiden saavutettavuutta.
 
 ## Sovelluksen toimintaperiaate
@@ -30,9 +31,13 @@ OmaTahdin kuntoutuspolku rakentuu seuraavista vaiheista:
 2. **Lähtötilanteen arviointi:** Liikkeiden arviointia hyödynnetään kuntoutujan lähtötason hahmottamisessa.
 3. **Harjoitusohjelman muodostaminen:** Alkukartoituksen perusteella muodostetaan kuntoutujalle kohdennettu harjoitusohjelma.
 4. **Itsenäinen harjoittelu:** Kuntoutuja suorittaa harjoituksia ohjevideoiden ja muiden ohjeiden avulla.
-5. **Seuranta ja palaute:** Kuntoutumisen etenemistä seurataan, ja kuntoutuja voi olla yhteydessä fysioterapeuttiin.
+5. **Seuranta ja palaute:** Kuntoutuja seuraa omaa kehitystään harjoittelun aikana. AI-avusteinen ohjaus ja oireiden seuranta tukevat kuntoutumista, ja fysioterapeutin tuki on saatavilla tarvittaessa.
 
-Tavoitteena on, että kuntoutuja saa tukea koko kuntoutusprosessin ajan, mutta voi edetä omaan tahtiinsa.
+Tavoitteena on mahdollistaa itsenäinen ja joustava kuntoutuminen sekä tarjota kuntoutujalle tukea koko kuntoutusprosessin ajan. Fysioterapeutti voi seurata kuntoutumisen etenemistä ja kohdentaa tukea sitä tarvitseville kuntoutujille.
+
+### Fysioterapeutin näkymä
+
+Fysioterapeutin näkymä tarjoaa kokonaiskuvan asiakkaiden kuntoutumisen etenemisestä. Tekoälyn tuottamat tiivistelmät helpottavat asiakkaiden tilanteiden hahmottamista, ja etusivun näkymä tukee asiakkaiden priorisointia sekä niiden asiakkaiden tunnistamista, jotka tarvitsevat lisätukea. Tavoitteena on helpottaa kuntoutumisen seurantaa ja auttaa kohdentamaan fysioterapeutin aikaa tehokkaammin.
 
 ## Teknologiat
 
@@ -141,11 +146,17 @@ Korvaa osoite tietokoneen omalla IPv4-osoitteella ja käytä terminaalissa ilmoi
 
 ## Projektin tila
 
-OmaTahti on Demola-projektissa kehitettävä sovellusprototyyppi. Projektin tavoitteena on havainnollistaa asynkronisen etäkuntoutuksen mahdollisuuksia sekä kuntoutujan että fysioterapeutin näkökulmasta.
+OmaTahti on Demola-projektissa kehitetty asynkronisen etäkuntoutuksen sovellusprototyyppi. Prototyypin tarkoituksena on havainnollistaa konseptin toimintaa, käyttäjäkokemusta ja asynkronisen kuntoutuksen mahdollisuuksia sekä kuntoutujan että fysioterapeutin näkökulmasta.
 
-Prototyyppiä kehitetään ja testataan projektin edetessä. Kaikki suunnitellut ominaisuudet eivät välttämättä ole vielä käytettävissä tai valmiita tuotantokäyttöön.
+Ensimmäinen demoversio on toteutettu Lovable-kehitysalustalla, ja projektia jatkokehitetään GitHubiin yhdistetyssä kehitysympäristössä.
+
+Prototyyppi ei ole tuotantokäyttöön tarkoitettu terveydenhuollon sovellus. Sen ominaisuuksia kehitetään ja testataan projektin edetessä, eikä kaikkia suunniteltuja toimintoja ole välttämättä vielä toteutettu.
 
 ## Linkit
 
 - [GitHub-repositorio](https://github.com/JansQ-75/OmaTahti)
 - [Lovable-demo](https://oma-tahti-kindling.lovable.app/)
+
+## Projektin dokumentaatio
+
+📄 [Tutustu projektin loppuraporttiin (PDF)](src/assets/OmaTahti-Portfolio%20(1).pdf)
