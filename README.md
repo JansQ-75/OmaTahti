@@ -148,4 +148,4 @@ Prototyyppiä kehitetään ja testataan projektin edetessä. Kaikki suunnitellut
 ## Linkit
 
 - [GitHub-repositorio](https://github.com/JansQ-75/OmaTahti)
-- [Lovable](https://lovable.dev/)
+- [Lovable-demo](https://oma-tahti-kindling.lovable.app/)
